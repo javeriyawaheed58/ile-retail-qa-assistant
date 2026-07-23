@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+pydantic
+langchain
+langchain-community
+langchain-core
+langchain-groq
+chromadb
+fastembed
+redis
+python-dotenv

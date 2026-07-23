@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Île Retail Group - AI Policy Assistant</title>
+    <!-- Tailwind CSS for sleek utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Top Navigation Header -->
+    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <i class="fa-solid fa-store text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base tracking-wide text-white">Île Retail Policy AI</h1>
+                    <p class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        FastAPI Sub-50ms Engine
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-xs bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1 rounded-full">
+                    <i class="fa-solid fa-bolt text-amber-400 mr-1"></i> Llama 3.3 70B
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-4xl w-full mx-auto p-4 flex flex-col my-auto" style="height: calc(100vh - 5rem);">
+        
+        <!-- Chat Container -->
+        <div class="glass-panel flex-1 rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-slate-800">
+            
+            <!-- Chat Logs Area -->
+            <div id="chatContainer" class="flex-1 p-6 overflow-y-auto custom-scrollbar space-y-6">
+                <!-- Welcome Message -->
+                <div class="flex gap-4 items-start">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 max-w-2xl text-sm leading-relaxed text-slate-200">
+                        Welcome to the <strong>Île Retail Policy Assistant</strong>! I am connected to your enterprise vector database. Ask me any operational query regarding return policies, manager approvals, or store discounts.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Form Section -->
+            <div class="p-4 bg-slate-900/90 border-t border-slate-800/80">
+                <form id="chatForm" onsubmit="handleQuery(event)" class="relative flex items-center">
+                    <input 
+                        type="text" 
+                        id="queryInput" 
+                        placeholder="Ask about refund windows, damaged goods, manager authorization..." 
+                        class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3.5 pr-28 text-sm text-slate-100 placeholder-slate-500 outline-none transition-all duration-200 shadow-inner"
+                        autocomplete="off"
+                    >
+                    <button 
+                        type="submit" 
+                        id="submitBtn"
+                        class="absolute right-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs px-4 py-2.5 rounded-lg transition-all duration-200 shadow-md shadow-blue-500/20 flex items-center gap-1.5"
+                    >
+                        <span>Send</span>
+                        <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- Client-side Logic -->
+    <script>
+        const API_URL = "http://127.0.0.1:8000/api/v1/query";
+
+        async function handleQuery(e) {
+            e.preventDefault();
+            const input = document.getElementById('queryInput');
+            const chatContainer = document.getElementById('chatContainer');
+            const btn = document.getElementById('submitBtn');
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            // 1. Render User Question
+            appendUserMessage(question);
+            input.value = '';
+            btn.disabled = true;
+
+            // 2. Render Loading State
+            const loadingId = appendLoadingMessage();
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            try {
+                // 3. Call FastAPI Endpoint
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question })
+                });
+
+                if (!response.ok) throw new Error("API Server Error");
+
+                const data = await response.json();
+                
+                // 4. Remove Loading & Render Bot Answer
+                document.getElementById(loadingId).remove();
+                appendBotMessage(data.answer, data.latency_ms, data.cached);
+
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                appendErrorMessage("Could not reach API server. Ensure `uvicorn` is running.");
+            } finally {
+                btn.disabled = false;
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+
+        function appendUserMessage(text) {
+            const container = document.getElementById('chatContainer');
+            const html = `
+                <div class="flex gap-4 items-start justify-end">
+                    <div class="bg-blue-600 text-white rounded-2xl p-4 max-w-xl text-sm leading-relaxed shadow-lg shadow-blue-600/10">
+                        ${escapeHtml(text)}
+                    </div>
+                    <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 shrink-0">
+                        <i class="fa-solid fa-user text-xs"></i>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function appendBotMessage(answer, latency, cached) {
+            const container = document.getElementById('chatContainer');
+            const cacheBadge = cached 
+                ? `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded text-[10px] font-semibold"><i class="fa-solid fa-bolt"></i> Redis Cached</span>`
+                : `<span class="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded text-[10px] font-semibold"><i class="fa-solid fa-database"></i> Vector Retrieval</span>`;
+
+            const html = `
+                <div class="flex gap-4 items-start">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 max-w-2xl text-sm leading-relaxed text-slate-200 space-y-3">
+                        <div class="whitespace-pre-wrap">${escapeHtml(answer)}</div>
+                        <div class="pt-2 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-500">
+                            <div class="flex items-center gap-2">
+                                ${cacheBadge}
+                            </div>
+                            <span class="font-mono text-[11px] text-slate-400"><i class="fa-regular fa-clock"></i> ${latency} ms</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function appendLoadingMessage() {
+            const container = document.getElementById('chatContainer');
+            const id = 'loading-' + Date.now();
+            const html = `
+                <div id="${id}" class="flex gap-4 items-start">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+                        <i class="fa-solid fa-robot text-sm animate-spin"></i>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 flex items-center gap-2">
+                        <span>Retrieving documents & running guardrails...</span>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+            return id;
+        }
+
+        function appendErrorMessage(msg) {
+            const container = document.getElementById('chatContainer');
+            const html = `
+                <div class="flex gap-4 items-start">
+                    <div class="w-8 h-8 rounded-lg bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                    </div>
+                    <div class="bg-red-950/30 border border-red-500/20 rounded-2xl p-4 text-xs text-red-300">
+                        ${msg}
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>
